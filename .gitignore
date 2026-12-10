@@ -1,0 +1,5 @@
+/target
+
+# Personal settings and logs: never commit these
+config.txt
+*.log

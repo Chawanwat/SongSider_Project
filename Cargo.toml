@@ -1,0 +1,49 @@
+[package]
+name = "songsider"
+version = "0.1.0"
+edition = "2021"
+# eframe/egui 0.38 require Rust 1.95+
+rust-version = "1.95"
+
+[dependencies]
+# UI: ปิด default แล้วเปิดเฉพาะ backend glow (OpenGL) ที่เบากว่า wgpu
+# (no accesskit / clipboard / system_fonts / wayland / x11)
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts"] }
+# Windows Media Session (GSMTC) + Win32 bits: เปิดเฉพาะ namespace ที่ใช้
+windows = { version = "0.101", features = [
+    "Foundation",                      # TypedEventHandler, DateTime, IAsyncOperation
+    "Media_Control",                   # GlobalSystemMediaTransportControls*
+    "Storage_Streams",                 # thumbnail stream + DataReader
+    "Win32_Graphics_Dwm",              # DwmSetWindowAttribute (remove Win11 window border)
+    "Win32_Graphics_Gdi",              # CreateBitmap (tray icon), WNDCLASSW
+    "Win32_UI_Shell",                  # Shell_NotifyIconW (tray icon)
+    "Win32_Foundation",                # HANDLE, GetLastError, WPARAM
+    "Win32_Security",                  # required by CreateMutexW / CreateFileMappingW signatures
+    "Win32_System_LibraryLoader",      # GetModuleHandleW (load the embedded icon)
+    "Win32_System_Memory",             # CreateFileMappingW / MapViewOfFile (font files)
+    "Win32_System_Threading",          # CreateMutexW (single instance)
+    "Win32_System_WinRT",              # RoInitialize
+    "Win32_UI_Input_KeyboardAndMouse", # RegisterHotKey
+    "Win32_UI_WindowsAndMessaging",    # GetMessageW, GetSystemMetrics, Get/SetWindowLongPtrW, MessageBoxW
+] }
+# HTTP แบบ blocking ไม่ต้องมี tokio runtime.
+# native-tls = SChannel on Windows: OS cert store, no aws-lc C build, smaller exe.
+ureq = { version = "3", default-features = false, features = ["native-tls-no-default", "json"] }
+# ถอดรหัสปกอัลบั้ม: เฉพาะ jpeg/png (no rayon)
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+serde = { version = "1", features = ["derive"] }
+# Discord presence payloads (already in the tree through ureq's json feature).
+serde_json = "1"
+# Charmap lookup for lazy fallback fonts. Same minor version epaint 0.38
+# already uses (^0.49), so cargo unifies it and it adds no new code.
+skrifa = { version = "0.49", default-features = false, features = ["std"] }
+# HWND of the eframe window (for extended styles). Already in the tree via
+# eframe/winit; same version, no new code.
+raw-window-handle = "0.6.2"
+
+[profile.release]
+opt-level = 3        # เร็วสุดตอนรัน
+lto = "fat"          # ตัดโค้ดที่ไม่ได้ใช้ข้าม crate
+codegen-units = 1    # optimize ได้ลึกขึ้น
+panic = "abort"      # ไม่มีโค้ด unwind ทำให้ exe เล็กลง
+strip = true         # ตัด symbol ออก
